@@ -1,0 +1,124 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers ONLY when pushing a tag like v1.0.0
+  workflow_dispatch: # Allows manual trigger
+
+jobs:
+  release:
+    name: Build and Create Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Required for changelog history
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build Android APK (EAS Cloud)
+        id: eas_build
+        run: |
+          eas build --platform android \
+                    --profile preview \
+                    --non-interactive \
+                    --wait \
+                    --json > build-result.json
+
+          BUILD_URL=$(jq -r '(if type == "array" then .[0] else . end) | .artifacts.applicationArchiveUrl // .artifacts.buildUrl // empty' build-result.json)
+          echo "build_url=$BUILD_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Download Build Artifact
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          BUILD_URL="${{ steps.eas_build.outputs.build_url }}"
+          if [ -z "$BUILD_URL" ]; then
+            echo "Error: Build URL is empty"
+            exit 1
+          fi
+          curl -fL -H "Authorization: Bearer $EXPO_TOKEN" -o build-artifact "$BUILD_URL"
+
+      - name: Extract and Rename APKs
+        run: |
+          mkdir -p apks
+          if tar -tzf build-artifact >/dev/null 2>&1; then
+            tar -xzf build-artifact -C apks/
+          else
+            mv build-artifact apks/app-release.apk
+          fi
+
+          for apk in $(find apks -name "*.apk" -type f); do
+            original=$(basename "$apk")
+            base=$(echo "$original" | sed 's/^app-//; s/-release//')
+            new_name="chulkatai-${{ github.ref_name }}-${base}"
+            mv "$apk" "./$new_name"
+            echo "Renamed: $original -> $new_name"
+          done
+
+      - name: Generate Custom Changelog
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -z "$PREV_TAG" ]; then
+            PREV_TAG=$(git rev-list --max-parents=0 HEAD)
+          fi
+
+          COMMITS=$(git log "$PREV_TAG..HEAD" --pretty=format:'%h %s' | tr '\n' '|')
+
+          FEATURES=""
+          BUG_FIXES=""
+          REFACTOR_STYLE=""
+          PERFORMANCE=""
+          CHORES=""
+          REPO_URL="https://github.com/${{ github.repository }}"
+
+          IFS='|' read -ra COMMIT_LIST <<< "$COMMITS"
+          for LINE in "${COMMIT_LIST[@]}"; do
+            [ -z "$LINE" ] && continue
+            HASH=$(echo "$LINE" | awk '{print $1}')
+            MESSAGE=$(echo "$LINE" | cut -d' ' -f2-)
+            LINK="[$HASH]($REPO_URL/commit/$HASH)"
+            FORMATTED_COMMIT="* $LINK: $MESSAGE"
+
+            if [[ $MESSAGE == feat* || $MESSAGE == feature* || $MESSAGE == enhancement* ]]; then
+              FEATURES+="$FORMATTED_COMMIT\n"
+            elif [[ $MESSAGE == fix* || $MESSAGE == bug* || $MESSAGE == improvement* || $MESSAGE == patch* ]]; then
+              BUG_FIXES+="$FORMATTED_COMMIT\n"
+            elif [[ $MESSAGE == refactor* || $MESSAGE == style* ]]; then
+              REFACTOR_STYLE+="$FORMATTED_COMMIT\n"
+            elif [[ $MESSAGE == perf* ]]; then
+              PERFORMANCE+="$FORMATTED_COMMIT\n"
+            elif [[ $MESSAGE == chore* || $MESSAGE == docs* || $MESSAGE == build* || $MESSAGE == ci* ]]; then
+              CHORES+="$FORMATTED_COMMIT\n"
+            fi
+          done
+
+          : > CHANGELOG.md
+          [ -n "$FEATURES" ]       && { echo "### New Features"; echo -e "$FEATURES"; } >> CHANGELOG.md
+          [ -n "$BUG_FIXES" ]      && { echo "### Bug Fixes & Improvements"; echo -e "$BUG_FIXES"; } >> CHANGELOG.md
+          [ -n "$REFACTOR_STYLE" ] && { echo "### Refactors & Style Changes"; echo -e "$REFACTOR_STYLE"; } >> CHANGELOG.md
+          [ -n "$PERFORMANCE" ]    && { echo "### Performance Improvements"; echo -e "$PERFORMANCE"; } >> CHANGELOG.md
+          [ -n "$CHORES" ]         && { echo "### Chores & Documentation"; echo -e "$CHORES"; } >> CHANGELOG.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ./*.apk
+          body_path: CHANGELOG.md

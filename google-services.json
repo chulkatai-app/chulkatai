@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "698604333466",
+    "project_id": "chulkatai",
+    "storage_bucket": "chulkatai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:698604333466:android:f5ffb737e8a55130d33223",
+        "android_client_info": {
+          "package_name": "com.chulkatai.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbfdJ93z68DIfjnQ2wIHMAS7bkK8Q2Z0E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

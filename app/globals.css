@@ -1,0 +1,94 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+
+@import 'nativewind/theme';
+
+@theme {
+  --spacing: 4px;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-on-ink: var(--on-ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-dark: #d12314;
+  --color-success-bg: var(--success-bg);
+  --color-success-text: var(--success-text);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-text: var(--warn-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-text: var(--danger-text);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-line: var(--danger-line);
+  --color-info-bg: var(--info-bg);
+  --color-info-text: var(--info-text);
+  --color-alert-ok-bg: var(--alert-ok-bg);
+  --color-alert-ok-fg: var(--alert-ok-fg);
+  --color-alert-err-bg: var(--alert-err-bg);
+  --color-alert-err-fg: var(--alert-err-fg);
+  --font-jakarta: PlusJakartaSans;
+}
+
+:root {
+  --bg: #f7f7f7;
+  --card: #ffffff;
+  --subtle: #f2f2f2;
+  --border: #e5e7eb;
+  --line: #d1d5db;
+  --ink: #222222;
+  --ink-soft: #484848;
+  --on-ink: #ffffff;
+  --muted: #6a6a6a;
+  --brand: #ea3323;
+  --brand-soft: #fff1f0;
+  --success-bg: #ecfdf5;
+  --success-text: #047857;
+  --warn-bg: #fffbeb;
+  --warn-text: #b45309;
+  --danger-bg: #fef2f2;
+  --danger-text: #b91c1c;
+  --danger-fg: #be123c;
+  --danger-line: rgba(190, 18, 60, 0.38);
+  --info-bg: #eff6ff;
+  --info-text: #1d4ed8;
+  --alert-ok-bg: #ecf7f1;
+  --alert-ok-fg: #166534;
+  --alert-err-bg: #f9eeee;
+  --alert-err-fg: #9e1c20;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18191d;
+    --card: #212329;
+    --subtle: #2a2d35;
+    --border: #31353f;
+    --line: #3f4451;
+    --ink: #f3f4f6;
+    --ink-soft: #d1d5db;
+    --on-ink: #18191d;
+    --muted: #9ca3af;
+    --brand: #f24839;
+    --brand-soft: rgba(242, 72, 57, 0.16);
+    --success-bg: rgba(16, 185, 129, 0.16);
+    --success-text: #6ee7b7;
+    --warn-bg: rgba(245, 158, 11, 0.16);
+    --warn-text: #fcd34d;
+    --danger-bg: rgba(239, 68, 68, 0.16);
+    --danger-text: #fca5a5;
+    --danger-fg: #fb7185;
+    --danger-line: rgba(251, 113, 133, 0.45);
+    --info-bg: rgba(59, 130, 246, 0.16);
+    --info-text: #93c5fd;
+    --alert-ok-bg: #192a24;
+    --alert-ok-fg: #6ee7b7;
+    --alert-err-bg: #2d1f21;
+    --alert-err-fg: #fca5a5;
+  }
+}

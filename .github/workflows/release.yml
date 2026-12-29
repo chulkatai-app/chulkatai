@@ -76,11 +76,13 @@ jobs:
       - name: Generate Custom Changelog
         run: |
           PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          if [ -z "$PREV_TAG" ]; then
-            PREV_TAG=$(git rev-list --max-parents=0 HEAD)
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="$PREV_TAG..HEAD"
+          else
+            RANGE="HEAD"
           fi
 
-          COMMITS=$(git log "$PREV_TAG..HEAD" --pretty=format:'%h %s' | tr '\n' '|')
+          COMMITS=$(git log "$RANGE" --pretty=format:'%h %s' | tr '\n' '|')
 
           FEATURES=""
           BUG_FIXES=""
@@ -91,7 +93,9 @@ jobs:
 
           IFS='|' read -ra COMMIT_LIST <<< "$COMMITS"
           for LINE in "${COMMIT_LIST[@]}"; do
-            [ -z "$LINE" ] && continue
+            if [ -z "$LINE" ]; then
+              continue
+            fi
             HASH=$(echo "$LINE" | awk '{print $1}')
             MESSAGE=$(echo "$LINE" | cut -d' ' -f2-)
             LINK="[$HASH]($REPO_URL/commit/$HASH)"
@@ -111,11 +115,24 @@ jobs:
           done
 
           : > CHANGELOG.md
-          [ -n "$FEATURES" ]       && { echo "### New Features"; echo -e "$FEATURES"; } >> CHANGELOG.md
-          [ -n "$BUG_FIXES" ]      && { echo "### Bug Fixes & Improvements"; echo -e "$BUG_FIXES"; } >> CHANGELOG.md
-          [ -n "$REFACTOR_STYLE" ] && { echo "### Refactors & Style Changes"; echo -e "$REFACTOR_STYLE"; } >> CHANGELOG.md
-          [ -n "$PERFORMANCE" ]    && { echo "### Performance Improvements"; echo -e "$PERFORMANCE"; } >> CHANGELOG.md
-          [ -n "$CHORES" ]         && { echo "### Chores & Documentation"; echo -e "$CHORES"; } >> CHANGELOG.md
+          if [ -n "$FEATURES" ]; then
+            printf "### New Features\n%b\n" "$FEATURES" >> CHANGELOG.md
+          fi
+          if [ -n "$BUG_FIXES" ]; then
+            printf "### Bug Fixes & Improvements\n%b\n" "$BUG_FIXES" >> CHANGELOG.md
+          fi
+          if [ -n "$REFACTOR_STYLE" ]; then
+            printf "### Refactors & Style Changes\n%b\n" "$REFACTOR_STYLE" >> CHANGELOG.md
+          fi
+          if [ -n "$PERFORMANCE" ]; then
+            printf "### Performance Improvements\n%b\n" "$PERFORMANCE" >> CHANGELOG.md
+          fi
+          if [ -n "$CHORES" ]; then
+            printf "### Chores & Documentation\n%b\n" "$CHORES" >> CHANGELOG.md
+          fi
+          if [ ! -s CHANGELOG.md ]; then
+            echo "Release ${{ github.ref_name }}" > CHANGELOG.md
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
